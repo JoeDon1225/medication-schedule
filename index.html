@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>服药日程表</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8f5e9 100%);
+            min-height: 100vh;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #212121;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .current-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .current-status.medication {
+            background: #E8F5E9;
+            color: #4CAF50;
+        }
+
+        .current-status.rest {
+            background: #F5F5F5;
+            color: #757575;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .medication .status-dot {
+            background: #4CAF50;
+        }
+
+        .rest .status-dot {
+            background: #9E9E9E;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .week-info {
+            margin-top: 12px;
+            font-size: 14px;
+            color: #757575;
+        }
+
+        .week-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .week-card {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .week-card.current {
+            border-left-color: #2196F3;
+            box-shadow: 0 4px 20px rgba(33, 150, 243, 0.15);
+        }
+
+        .week-card.medication {
+            background: linear-gradient(to right, #E8F5E9 0%, #ffffff 100%);
+        }
+
+        .week-card.rest {
+            background: linear-gradient(to right, #F5F5F5 0%, #ffffff 100%);
+        }
+
+        .week-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .week-number {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212121;
+        }
+
+        .week-date {
+            font-size: 13px;
+            color: #757575;
+        }
+
+        .week-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .week-badge.medication {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .week-badge.rest {
+            background: #9E9E9E;
+            color: white;
+        }
+
+        .days-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .day-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .day-label {
+            font-size: 12px;
+            color: #9E9E9E;
+        }
+
+        .day-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #E0E0E0;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            color: #757575;
+        }
+
+        .day-btn:hover {
+            border-color: #4CAF50;
+            transform: scale(1.05);
+        }
+
+        .day-btn.checked {
+            background: #4CAF50;
+            border-color: #4CAF50;
+            color: white;
+        }
+
+        .day-btn.disabled {
+            background: #F5F5F5;
+            border-color: #E0E0E0;
+            color: #BDBDBD;
+            cursor: not-allowed;
+        }
+
+        .day-btn.disabled:hover {
+            transform: none;
+            border-color: #E0E0E0;
+        }
+
+        .day-btn .check-icon {
+            display: none;
+            font-size: 18px;
+        }
+
+        .day-btn.checked .check-icon {
+            display: block;
+        }
+
+        .day-btn.checked .day-num {
+            display: none;
+        }
+
+        .legend {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 16px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.medication {
+            background: #4CAF50;
+        }
+
+        .legend-dot.rest {
+            background: #9E9E9E;
+        }
+
+        .legend-dot.current {
+            background: #2196F3;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #E0E0E0;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #4CAF50;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #757575;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 380px) {
+            .day-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 12px;
+            }
+            
+            .week-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📅 服药日程表</h1>
+        <div id="currentStatus" class="current-status">
+            <span class="status-dot"></span>
+            <span id="statusText">加载中...</span>
+        </div>
+        <div class="week-info" id="weekInfo"></div>
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCheckins">0</div>
+                <div class="stat-label">已打卡</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="currentStreak">0</div>
+                <div class="stat-label">连续天数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalDays">0</div>
+                <div class="stat-label">总天数</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="week-list" id="weekList"></div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-dot medication"></div>
+            <span>服药周</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot rest"></div>
+            <span>停药周</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot current"></div>
+            <span>当前周</span>
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const CONFIG = {
+            startDate: '2026-03-23',
+            cycleWeeks: 4,  // 4周一个周期
+            medicationWeeks: 3,  // 服药3周
+            restWeeks: 1,  // 停药1周
+            totalWeeks: 52,  // 1年
+            storageKey: 'medication-checkins-2026'
+        };
+
+        const weekDays = ['一', '二', '三', '四', '五', '六', '日'];
+
+        // 获取签到数据
+        function getCheckins() {
+            const data = localStorage.getItem(CONFIG.storageKey);
+            return data ? JSON.parse(data) : {};
+        }
+
+        // 保存签到数据
+        function saveCheckin(dateStr, checked) {
+            const checkins = getCheckins();
+            if (checked) {
+                checkins[dateStr] = true;
+            } else {
+                delete checkins[dateStr];
+            }
+            localStorage.setItem(CONFIG.storageKey, JSON.stringify(checkins));
+            updateStats();
+        }
+
+        // 格式化日期
+        function formatDate(date) {
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            return `${m}月${d}日`;
+        }
+
+        // 获取日期字符串 (YYYY-MM-DD)
+        function getDateStr(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // 判断某周是服药周还是停药周
+        function getWeekType(weekIndex) {
+            const cyclePosition = weekIndex % CONFIG.cycleWeeks;
+            return cyclePosition < CONFIG.medicationWeeks ? 'medication' : 'rest';
+        }
+
+        // 获取纯净日期（去掉时间部分）
+        function getPureDate(date) {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        // 生成周数据
+        function generateWeeks() {
+            const weeks = [];
+            const start = getPureDate(new Date(CONFIG.startDate));
+            
+            for (let i = 0; i < CONFIG.totalWeeks; i++) {
+                const weekStart = new Date(start);
+                weekStart.setDate(start.getDate() + i * 7);
+                
+                const weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekStart.getDate() + 6);
+                
+                const days = [];
+                for (let d = 0; d < 7; d++) {
+                    const day = new Date(weekStart);
+                    day.setDate(weekStart.getDate() + d);
+                    days.push(getPureDate(day));
+                }
+                
+                weeks.push({
+                    index: i + 1,
+                    start: getPureDate(weekStart),
+                    end: getPureDate(weekEnd),
+                    days: days,
+                    type: getWeekType(i)
+                });
+            }
+            
+            return weeks;
+        }
+
+        // 获取当前周索引
+        function getCurrentWeekIndex(weeks) {
+            const today = getPureDate(new Date());
+            
+            for (let i = 0; i < weeks.length; i++) {
+                const week = weeks[i];
+                if (today >= week.start && today <= week.end) {
+                    return i;
+                }
+            }
+            
+            // 如果今天在所有周之前，返回0
+            if (today < weeks[0].start) return 0;
+            // 如果今天在所有周之后，返回最后一周
+            return weeks.length - 1;
+        }
+
+        // 更新统计
+        function updateStats() {
+            const checkins = getCheckins();
+            const checkinDates = Object.keys(checkins).sort();
+            
+            // 总打卡数
+            document.getElementById('totalCheckins').textContent = checkinDates.length;
+            
+            // 计算连续天数
+            let streak = 0;
+            const today = getPureDate(new Date());
+            
+            // 从昨天开始往前数
+            for (let i = 1; i <= 365; i++) {
+                const checkDate = new Date(today);
+                checkDate.setDate(today.getDate() - i);
+                const dateStr = getDateStr(checkDate);
+                
+                if (checkins[dateStr]) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            
+            // 如果今天已打卡，连续天数+1
+            const todayStr = getDateStr(today);
+            if (checkins[todayStr]) {
+                streak++;
+            }
+            
+            document.getElementById('currentStreak').textContent = streak;
+            
+            // 计算总服药天数（从第一天到今天或最后一天）
+            const weeks = generateWeeks();
+            let totalDays = 0;
+            const lastDate = today > weeks[weeks.length - 1].end ? weeks[weeks.length - 1].end : today;
+            const pureLastDate = getPureDate(lastDate);
+            
+            for (const week of weeks) {
+                for (const day of week.days) {
+                    if (day > pureLastDate) break;
+                    if (week.type === 'medication') {
+                        totalDays++;
+                    }
+                }
+            }
+            
+            document.getElementById('totalDays').textContent = totalDays;
+        }
+
+        // 渲染周列表
+        function renderWeeks() {
+            const weeks = generateWeeks();
+            const currentWeekIndex = getCurrentWeekIndex(weeks);
+            const checkins = getCheckins();
+            const today = getPureDate(new Date());
+            
+            const container = document.getElementById('weekList');
+            container.innerHTML = '';
+            
+            weeks.forEach((week, index) => {
+                const isCurrent = index === currentWeekIndex;
+                const isMedication = week.type === 'medication';
+                
+                const card = document.createElement('div');
+                card.className = `week-card ${week.type} ${isCurrent ? 'current' : ''}`;
+                if (isCurrent) {
+                    card.id = 'currentWeek';
+                }
+                
+                const header = document.createElement('div');
+                header.className = 'week-header';
+                header.innerHTML = `
+                    <div>
+                        <div class="week-number">第${week.index}周</div>
+                        <div class="week-date">${formatDate(week.start)} - ${formatDate(week.end)}</div>
+                    </div>
+                    <span class="week-badge ${week.type}">${isMedication ? '💊 服药周' : '⏸️ 停药周'}</span>
+                `;
+                
+                const daysRow = document.createElement('div');
+                daysRow.className = 'days-row';
+                
+                week.days.forEach((day, dayIndex) => {
+                    const dateStr = getDateStr(day);
+                    const isChecked = checkins[dateStr];
+                    const isPast = day < today;
+                    const isToday = day.getTime() === today.getTime();
+                    const isFuture = day > today;
+                    
+                    const dayItem = document.createElement('div');
+                    dayItem.className = 'day-item';
+                    
+                    const dayBtn = document.createElement('button');
+                    dayBtn.className = 'day-btn';
+                    dayBtn.dataset.date = dateStr;
+                    
+                    if (!isMedication) {
+                        dayBtn.classList.add('disabled');
+                        dayBtn.innerHTML = `<span class="day-num">${day.getDate()}</span>`;
+                    } else {
+                        if (isChecked) {
+                            dayBtn.classList.add('checked');
+                        }
+                        
+                        if (isFuture) {
+                            dayBtn.classList.add('disabled');
+                        }
+                        
+                        dayBtn.innerHTML = `
+                            <span class="check-icon">✓</span>
+                            <span class="day-num">${day.getDate()}</span>
+                        `;
+                        
+                        // 只有服药周且不是未来日期才可以点击
+                        if (!isFuture) {
+                            dayBtn.addEventListener('click', () => {
+                                const newChecked = !dayBtn.classList.contains('checked');
+                                if (newChecked) {
+                                    dayBtn.classList.add('checked');
+                                } else {
+                                    dayBtn.classList.remove('checked');
+                                }
+                                saveCheckin(dateStr, newChecked);
+                            });
+                        }
+                    }
+                    
+                    const dayLabel = document.createElement('div');
+                    dayLabel.className = 'day-label';
+                    dayLabel.textContent = weekDays[dayIndex];
+                    if (isToday) {
+                        dayLabel.style.color = '#2196F3';
+                        dayLabel.style.fontWeight = 'bold';
+                    }
+                    
+                    dayItem.appendChild(dayLabel);
+                    dayItem.appendChild(dayBtn);
+                    daysRow.appendChild(dayItem);
+                });
+                
+                card.appendChild(header);
+                card.appendChild(daysRow);
+                container.appendChild(card);
+            });
+            
+            // 更新顶部状态
+            const currentWeek = weeks[currentWeekIndex];
+            const statusEl = document.getElementById('currentStatus');
+            const statusText = document.getElementById('statusText');
+            const weekInfo = document.getElementById('weekInfo');
+            
+            statusEl.className = `current-status ${currentWeek.type}`;
+            statusText.textContent = currentWeek.type === 'medication' ? '服药中' : '停药中';
+            weekInfo.textContent = `第${currentWeek.index}周 · ${formatDate(currentWeek.start)} - ${formatDate(currentWeek.end)}`;
+            
+            // 滚动到当前周
+            setTimeout(() => {
+                const currentWeekEl = document.getElementById('currentWeek');
+                if (currentWeekEl) {
+                    currentWeekEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 100);
+            
+            updateStats();
+        }
+
+        // 初始化
+        renderWeeks();
+    </script>
+</body>
+</html>
