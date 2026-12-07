@@ -341,6 +341,7 @@
             medicationWeeks: 3,  // 服药3周
             restWeeks: 1,  // 停药1周
             totalWeeks: 52,  // 1年
+            restartWeek: 36,  // 第37周（下标36）改为停药周，之后按规则重新递推
             storageKey: 'medication-checkins-2026'
         };
 
@@ -381,6 +382,10 @@
 
         // 判断某周是服药周还是停药周
         function getWeekType(weekIndex) {
+            if (weekIndex >= CONFIG.restartWeek) {
+                // 第37周起：停药1周 → 服药3周，循环
+                return (weekIndex - CONFIG.restartWeek) % CONFIG.cycleWeeks === 0 ? 'rest' : 'medication';
+            }
             const cyclePosition = weekIndex % CONFIG.cycleWeeks;
             return cyclePosition < CONFIG.medicationWeeks ? 'medication' : 'rest';
         }
